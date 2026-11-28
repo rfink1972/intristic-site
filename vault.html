@@ -121,9 +121,30 @@
       { name: "PBKDF2", salt: b64(V.salt), iterations: V.iter, hash: "SHA-256" },
       base, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
   }
+  // Extra Vault cards added after the encrypted page was made. Each is shown only
+  // once the page is unlocked, and skipped if the encrypted page already has it.
+  const EXTRA_CARDS = [
+    { group: "Intristic.net", href: "/iTIMS/", title: "iTIMS", text: "IT device inventory" }
+  ];
+  function addLinks(html) {
+    for (const c of EXTRA_CARDS) {
+      if (html.includes('href="' + c.href + '"')) continue;
+      const g = html.indexOf("<h2>" + c.group + "</h2>");
+      if (g < 0) continue;
+      const end = html.indexOf("</div>", html.indexOf('class="card-grid"', g));
+      if (end < 0) continue;
+      const card = '  <a class="card" href="' + c.href + '">\n' +
+        '        <span class="arrow">↗</span>\n' +
+        '        <h3>' + c.title + '</h3>\n' +
+        '        <p>' + c.text + '</p>\n' +
+        '      </a>\n    ';
+      html = html.slice(0, end) + card + html.slice(end);
+    }
+    return html;
+  }
   async function open(key) {
     const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(V.iv) }, key, b64(V.data));
-    const html = new TextDecoder().decode(plain);
+    const html = addLinks(new TextDecoder().decode(plain));
     document.open(); document.write(html); document.close();
   }
   async function tryRemembered() {
